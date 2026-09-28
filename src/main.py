@@ -10,9 +10,9 @@ import sys
 # Tell Python where to find our RAG modules
 sys.path.append(os.path.join(os.path.dirname(__file__), "rag"))
 
-from rag.embedder import process_policy_document
-from rag.retriever import load_vector_store, search_policy
-from rag.generator import generate_adjuster_decision
+from rag.embedder import process_policy_document  # noqa: E402
+from rag.retriever import load_vector_store, search_policy  # noqa: E402
+from rag.generator import generate_adjuster_decision  # noqa: E402
 
 
 def process_claim(claim_id, cv_damage_json_path):
