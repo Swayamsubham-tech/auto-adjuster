@@ -1,4 +1,3 @@
-import os
 import json
 from embedder import get_cloud_embedding
 
