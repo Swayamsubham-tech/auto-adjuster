@@ -35,7 +35,8 @@ def test_end_to_end_pipeline(tmp_path):
     policy_path = "src/rag/data/policy_CLM-TEST-001.txt"
     with open(policy_path, "w", encoding="utf-8") as f:
         f.write(
-            "Dents and scratches on the front bumper are covered subject to a rupees 500 deductible."
+            "Dents and scratches on the front bumper are covered subject "
+            "to a rupees 500 deductible."
         )
 
     store_path = "src/rag/data/store.json"
