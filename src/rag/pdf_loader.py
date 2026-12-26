@@ -3,7 +3,6 @@ Upgrade 2 — Policy PDF Loader.
 Extracts text from multi-page PDF insurance policies for the RAG pipeline.
 """
 
-import os
 import tempfile
 
 
