@@ -12,10 +12,11 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "rag"))
 
 from rag.embedder import process_policy_document  # noqa: E402
 from rag.generator import generate_adjuster_decision  # noqa: E402
+from rag.pdf_loader import prepare_policy_text_file  # noqa: E402
 from rag.retriever import load_vector_store, search_policy  # noqa: E402
 
 
-def process_claim(claim_id, cv_damage_json_path):
+def process_claim(claim_id, cv_damage_json_path, policy_path=None):
     print(f"\n{'='*50}")
     print(f"STARTING AUTOMATED CLAIM PROCESSING: {claim_id}")
     print(f"{'='*50}")
@@ -32,7 +33,8 @@ def process_claim(claim_id, cv_damage_json_path):
             "results": [],
         }
 
-    policy_file = f"src/rag/data/policy_{claim_id}.txt"
+    raw_policy_file = policy_path or f"src/rag/data/policy_{claim_id}.txt"
+    policy_file = prepare_policy_text_file(raw_policy_file)
     chunks = process_policy_document(policy_file)
     vectors = load_vector_store("src/rag/data/store.json")
 

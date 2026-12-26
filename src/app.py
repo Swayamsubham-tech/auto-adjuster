@@ -1,5 +1,5 @@
 """
-Upgrade 1 — Streamlit Web Interface for Auto-Adjuster.
+Upgrade 1 & 2 — Streamlit Web Interface with Policy PDF Support.
 """
 
 import json
@@ -30,20 +30,27 @@ with col2:
     st.title("Auto-Adjuster AI")
 
 st.write(
-    "Upload a Computer Vision damage JSON to generate automated insurance coverage decisions."
+    "Upload a Computer Vision damage JSON and an optional insurance policy PDF "
+    "to generate automated coverage decisions."
 )
 
 uploaded_file = st.file_uploader("Upload CV Damage JSON", type=["json"])
+uploaded_policy = st.file_uploader(
+    "Upload Insurance Policy (PDF or TXT — optional)", type=["pdf", "txt"]
+)
 use_sample = st.checkbox("Or use default sample claim (CLM-TEST-001)", value=True)
 
 if st.button("Process Claim", type="primary"):
     json_path = None
+    policy_path = None
     claim_id = "CLM-TEST-001"
 
     if uploaded_file is not None:
         raw_data = json.load(uploaded_file)
         claim_id = raw_data.get("claim_id", "CLM-TEST-001")
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".json", mode="w") as tmp:
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=".json", mode="w", encoding="utf-8"
+        ) as tmp:
             json.dump(raw_data, tmp)
             json_path = tmp.name
     elif use_sample and os.path.exists("src/mock_cv_output.json"):
@@ -51,9 +58,15 @@ if st.button("Process Claim", type="primary"):
     else:
         st.error("Please upload a JSON file or enable the sample claim.")
 
+    if uploaded_policy is not None:
+        ext = os.path.splitext(uploaded_policy.name)[1] or ".pdf"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=ext, mode="wb") as tmp:
+            tmp.write(uploaded_policy.read())
+            policy_path = tmp.name
+
     if json_path:
         with st.spinner("Analyzing damages against policy rules..."):
-            report = process_claim(claim_id, json_path)
+            report = process_claim(claim_id, json_path, policy_path=policy_path)
 
         st.subheader(f"Claim Report: {report['claim_id']}")
         if report["status"] == "ROUTED_TO_HUMAN":
@@ -62,8 +75,8 @@ if st.button("Process Claim", type="primary"):
             st.success("Automated Processing Complete")
             for idx, item in enumerate(report["results"], start=1):
                 with st.expander(
-                    f"Finding {idx}: {item['damage_type'].title()} on {item['part'].title()} "
-                    f"(Confidence: {item['confidence_tier']})",
+                    f"Finding {idx}: {item['damage_type'].title()} on "
+                    f"{item['part'].title()} (Confidence: {item['confidence_tier']})",
                     expanded=True,
                 ):
                     st.markdown(f"**AI Decision:** {item['decision']}")
