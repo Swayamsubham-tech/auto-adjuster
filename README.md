@@ -1,19 +1,34 @@
 # Auto-Adjuster (AI Insurance Claim Processor)
 
-An end-to-end automated pipeline that ingests auto damage findings from a Computer Vision model, retrieves exact insurance policy rules using a Retrieval-Augmented Generation (RAG) system, and generates automated coverage decisions via a Large Language Model (LLM).
+An end-to-end multimodal pipeline that ingests car walkaround videos, damage photos, or Computer Vision JSON findings, retrieves matching insurance policy clauses from PDF/TXT policies via RAG, and generates automated coverage decisions in a Streamlit web interface.
 
-## Architecture
+## Architecture (v2.0.0)
 
-* **Computer Vision Layer:** Detects vehicle damage and outputs structured JSON (mocked for MVP).
-* **Intelligence Layer (RAG):** 
-  * **Embedder:** Utilizes the HuggingFace Inference API (`all-MiniLM-L6-v2`) to generate 384-dimensional text vectors.
-  * **Vector Store:** Implements a pure Python Euclidean distance search and JSON storage. (Designed to completely bypass Windows Smart App Control blocks on compiled C++ FAISS binaries).
-  * **Generator:** Uses the Zephyr-7b-beta Cloud LLM to synthesize final adjuster decisions, with a deterministic fallback for API rate-limits.
-* **Unified Application Layer:** The `src/main.py` entry point that orchestrates the handoff from CV findings to the AI Adjuster.
+* **Computer Vision Layer (`src/cv/detector.py`):**
+  * Samples key frames from car walkaround videos (`.mp4`, `.mov`, `.avi`, `.mkv`) using `ffmpeg` or OpenCV, or reads single damage photos (`.jpg`, `.png`).
+  * Sends frames to the Hugging Face Inference Router Vision-Language Model (`Qwen2.5-VL-7B-Instruct`) to output structured damage JSON, with a deterministic fallback when offline or when `HF_TOKEN` is unset.
+* **Intelligence Layer (`src/rag/`):**
+  * **PDF Loader (`pdf_loader.py`):** Extracts text from multi-page `.pdf` insurance policies using `pypdf`.
+  * **Embedder (`embedder.py`):** Generates 384-dimensional text vectors via Hugging Face (`all-MiniLM-L6-v2`).
+  * **Vector Store (`vectorstore.py` / `retriever.py`):** Pure Python Euclidean distance search and JSON storage (bypasses Windows Application Control DLL blocks on C++ FAISS binaries).
+  * **Generator (`generator.py`):** Synthesizes final adjuster decisions via Cloud LLM with a deterministic fallback.
+* **Application & UI Layer (`src/main.py`, `src/app.py`):**
+  * Orchestrates the end-to-end claim pipeline and exposes an interactive Streamlit web app for uploading videos/photos, CV JSONs, and policy PDFs.
 
 ## Usage
 
-**Run the Unified Pipeline:**
+**Launch the Streamlit Web App (with Live CV):**
+```bash
+export HF_TOKEN="your_hf_token_here"
+streamlit run src/app.py
+```
+
+**Run the CLI Pipeline:**
 ```bash
 python src/main.py
-pytest tests/
+```
+
+**Run the Test Suite:**
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest tests/
+```
