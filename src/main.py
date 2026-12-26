@@ -2,6 +2,7 @@
 Week 5, Day 1 — Unified Application Layer.
 Orchestrates the handoff between Computer Vision findings and RAG policy decisions.
 """
+
 import json
 import os
 import sys

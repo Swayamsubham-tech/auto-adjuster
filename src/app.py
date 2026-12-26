@@ -1,6 +1,7 @@
 """
 Upgrade 1 — Streamlit Web Interface for Auto-Adjuster.
 """
+
 import json
 import os
 import sys
@@ -28,7 +29,9 @@ with col1:
 with col2:
     st.title("Auto-Adjuster AI")
 
-st.write("Upload a Computer Vision damage JSON to generate automated insurance coverage decisions.")
+st.write(
+    "Upload a Computer Vision damage JSON to generate automated insurance coverage decisions."
+)
 
 uploaded_file = st.file_uploader("Upload CV Damage JSON", type=["json"])
 use_sample = st.checkbox("Or use default sample claim (CLM-TEST-001)", value=True)
