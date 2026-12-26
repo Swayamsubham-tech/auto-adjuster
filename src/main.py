@@ -79,8 +79,16 @@ if __name__ == "__main__":
                 "claim_id": "CLM-TEST-001",
                 "low_confidence_review_needed": False,
                 "damage_findings": [
-                    {"part": "front bumper", "damage_type": "dent", "confidence_tier": "high"},
-                    {"part": "headlight", "damage_type": "shattered lens", "confidence_tier": "medium"},
+                    {
+                        "part": "front bumper",
+                        "damage_type": "dent",
+                        "confidence_tier": "high",
+                    },
+                    {
+                        "part": "headlight",
+                        "damage_type": "shattered lens",
+                        "confidence_tier": "medium",
+                    },
                 ],
             },
             f,
