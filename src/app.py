@@ -1,5 +1,5 @@
 """
-Upgrade 1 & 2 — Streamlit Web Interface with Policy PDF Support.
+Upgrades 1, 2 & 3 — Streamlit Web Interface with Policy PDF & Live CV Support.
 """
 
 import json
@@ -11,6 +11,7 @@ import streamlit as st
 
 sys.path.append(os.path.dirname(__file__))
 
+from cv.detector import analyze_damage_image  # noqa: E402
 from main import process_claim  # noqa: E402
 
 CAR_IMAGE_URL = (
@@ -30,22 +31,43 @@ with col2:
     st.title("Auto-Adjuster AI")
 
 st.write(
-    "Upload a Computer Vision damage JSON and an optional insurance policy PDF "
-    "to generate automated coverage decisions."
+    "Upload a car damage photo (Live CV) or a CV JSON, plus an optional insurance "
+    "policy PDF to generate automated coverage decisions."
 )
 
-uploaded_file = st.file_uploader("Upload CV Damage JSON", type=["json"])
+uploaded_image = st.file_uploader(
+    "Upload Car Damage Photo (JPG/PNG — Live CV)", type=["jpg", "jpeg", "png"]
+)
+uploaded_file = st.file_uploader("Or Upload CV Damage JSON", type=["json"])
 uploaded_policy = st.file_uploader(
     "Upload Insurance Policy (PDF or TXT — optional)", type=["pdf", "txt"]
 )
 use_sample = st.checkbox("Or use default sample claim (CLM-TEST-001)", value=True)
+
+if uploaded_image is not None:
+    st.image(uploaded_image, caption="Uploaded Vehicle Photo", width=320)
 
 if st.button("Process Claim", type="primary"):
     json_path = None
     policy_path = None
     claim_id = "CLM-TEST-001"
 
-    if uploaded_file is not None:
+    if uploaded_image is not None:
+        ext = os.path.splitext(uploaded_image.name)[1] or ".jpg"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=ext, mode="wb") as tmp:
+            tmp.write(uploaded_image.getvalue())
+            img_path = tmp.name
+
+        with st.spinner("Running Live Computer Vision damage detection..."):
+            cv_result = analyze_damage_image(img_path, claim_id=claim_id)
+        st.info(f"CV Source: {cv_result.get('source', 'live')}")
+
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=".json", mode="w", encoding="utf-8"
+        ) as tmp:
+            json.dump(cv_result, tmp)
+            json_path = tmp.name
+    elif uploaded_file is not None:
         raw_data = json.load(uploaded_file)
         claim_id = raw_data.get("claim_id", "CLM-TEST-001")
         with tempfile.NamedTemporaryFile(
@@ -56,7 +78,7 @@ if st.button("Process Claim", type="primary"):
     elif use_sample and os.path.exists("src/mock_cv_output.json"):
         json_path = "src/mock_cv_output.json"
     else:
-        st.error("Please upload a JSON file or enable the sample claim.")
+        st.error("Please upload a photo, a JSON file, or enable the sample claim.")
 
     if uploaded_policy is not None:
         ext = os.path.splitext(uploaded_policy.name)[1] or ".pdf"
