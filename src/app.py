@@ -1,5 +1,5 @@
 """
-Upgrades 1, 2 & 3 — Streamlit Web Interface with Policy PDF & Live CV Support.
+Upgrades 1, 2 & 3 — Streamlit Web Interface with Video/Photo CV & Policy PDFs.
 """
 
 import json
@@ -11,7 +11,7 @@ import streamlit as st
 
 sys.path.append(os.path.dirname(__file__))
 
-from cv.detector import analyze_damage_image  # noqa: E402
+from cv.detector import VIDEO_EXTENSIONS, analyze_damage_media  # noqa: E402
 from main import process_claim  # noqa: E402
 
 CAR_IMAGE_URL = (
@@ -31,12 +31,13 @@ with col2:
     st.title("Auto-Adjuster AI")
 
 st.write(
-    "Upload a car damage photo (Live CV) or a CV JSON, plus an optional insurance "
-    "policy PDF to generate automated coverage decisions."
+    "Upload a car walkaround video or damage photo (Live CV), or a CV JSON, "
+    "plus an optional insurance policy PDF to generate automated decisions."
 )
 
-uploaded_image = st.file_uploader(
-    "Upload Car Damage Photo (JPG/PNG — Live CV)", type=["jpg", "jpeg", "png"]
+uploaded_media = st.file_uploader(
+    "Upload Car Walkaround Video or Photo (MP4/MOV/AVI/JPG/PNG)",
+    type=["mp4", "mov", "avi", "mkv", "jpg", "jpeg", "png"],
 )
 uploaded_file = st.file_uploader("Or Upload CV Damage JSON", type=["json"])
 uploaded_policy = st.file_uploader(
@@ -44,22 +45,26 @@ uploaded_policy = st.file_uploader(
 )
 use_sample = st.checkbox("Or use default sample claim (CLM-TEST-001)", value=True)
 
-if uploaded_image is not None:
-    st.image(uploaded_image, caption="Uploaded Vehicle Photo", width=320)
+if uploaded_media is not None:
+    ext = os.path.splitext(uploaded_media.name)[1].lower()
+    if ext in VIDEO_EXTENSIONS:
+        st.video(uploaded_media)
+    else:
+        st.image(uploaded_media, caption="Uploaded Vehicle Photo", width=320)
 
 if st.button("Process Claim", type="primary"):
     json_path = None
     policy_path = None
     claim_id = "CLM-TEST-001"
 
-    if uploaded_image is not None:
-        ext = os.path.splitext(uploaded_image.name)[1] or ".jpg"
+    if uploaded_media is not None:
+        ext = os.path.splitext(uploaded_media.name)[1].lower() or ".mp4"
         with tempfile.NamedTemporaryFile(delete=False, suffix=ext, mode="wb") as tmp:
-            tmp.write(uploaded_image.getvalue())
-            img_path = tmp.name
+            tmp.write(uploaded_media.getvalue())
+            media_path = tmp.name
 
         with st.spinner("Running Live Computer Vision damage detection..."):
-            cv_result = analyze_damage_image(img_path, claim_id=claim_id)
+            cv_result = analyze_damage_media(media_path, claim_id=claim_id)
         st.info(f"CV Source: {cv_result.get('source', 'live')}")
 
         with tempfile.NamedTemporaryFile(
@@ -78,7 +83,9 @@ if st.button("Process Claim", type="primary"):
     elif use_sample and os.path.exists("src/mock_cv_output.json"):
         json_path = "src/mock_cv_output.json"
     else:
-        st.error("Please upload a photo, a JSON file, or enable the sample claim.")
+        st.error(
+            "Please upload a video/photo, a JSON file, or enable the sample claim."
+        )
 
     if uploaded_policy is not None:
         ext = os.path.splitext(uploaded_policy.name)[1] or ".pdf"
